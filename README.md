@@ -185,11 +185,12 @@ Why the gaps:
   Unix-socket connection to a Codex service is not counted as a separate session.
   Actual sessions still come from hooks. A silent process alone does not prove its
   hooks are untrusted.
-- **Approval alerts have a three-second grace period on macOS.** A tool result or
+- **Codex approval alerts have a three-second grace period.** A tool result or
   another state change cancels the pending alert. Codex's permission hook runs before
   automatic review, and there is no hook when execution starts, so a long command can
   still trigger an alert after automatic approval. Its banner says "may need approval"
-  rather than claiming a human prompt is visible.
+  rather than claiming a human prompt is visible. Claude Code's approval alerts are not
+  delayed: its hook fires when the dialog is already on screen.
 - **Codex "Input" is no.** Codex has no `Notification` event, so "the agent is waiting for you
   to answer a question" is not observable through any official channel. Approval requests *are*,
   via `PermissionRequest`.

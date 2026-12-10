@@ -101,6 +101,14 @@ struct ApprovalAlertDelayTests {
         await task.value
         #expect(flow.notifications.count == 1)
     }
+
+    @Test("A Claude Code approval is alerted at once: its dialog is already on screen")
+    func claudeCodeApprovalIsImmediate() {
+        let flow = NotificationFlow(provider: .claudeCode, delay: .seconds(60))
+        let task = flow.send(.permissionRequest)
+        #expect(task == nil)
+        #expect(flow.notifications.map(\.title) == ["Claude Code needs your approval in project"])
+    }
 }
 
 /// Uses the reducer and delivery router together, without macOS notification
@@ -113,14 +121,14 @@ private final class NotificationFlow {
     private var eventNumber = 0
     private var activeToolID = "first-tool"
 
-    convenience init(delay: Duration) {
-        self.init(id: "one", delay: ApprovalAlertDelay(delay: delay))
+    convenience init(provider: AgentProvider = .codex, delay: Duration) {
+        self.init(id: "one", provider: provider, delay: ApprovalAlertDelay(delay: delay))
     }
 
-    init(id: String, delay: ApprovalAlertDelay) {
+    init(id: String, provider: AgentProvider = .codex, delay: ApprovalAlertDelay) {
         self.delay = delay
         session = AgentSession(
-            id: SessionID(id), provider: .codex,
+            id: SessionID(id), provider: provider,
             now: Date(timeIntervalSince1970: 1_770_000_000), sourceAdapter: "test"
         )
         session.state = .busy
@@ -133,7 +141,7 @@ private final class NotificationFlow {
         if kind == .preToolUse, let toolID { activeToolID = toolID }
         let identifiesToolUse = kind == .preToolUse || kind == .postToolUse
         let event = AgentEvent(
-            id: EventID("event-\(eventNumber)"), provider: .codex, kind: kind,
+            id: EventID("event-\(eventNumber)"), provider: session.provider, kind: kind,
             source: .hook, timestamp: session.lastEventAt.addingTimeInterval(1),
             providerSessionID: session.id.rawValue, providerTurnID: "turn-1",
             toolName: kind == .elicitation ? nil : "Bash",
@@ -143,7 +151,7 @@ private final class NotificationFlow {
         session = reduction.session
         guard case .stateChanged(let transition) = reduction.outcome else { return nil }
         let snapshot = session
-        return delay.handle(transition, eligible: eligible) { [self] in
+        return delay.handle(transition, provider: snapshot.provider, eligible: eligible) { [self] in
             if let content = NotificationCoordinator.content(for: transition, session: snapshot) {
                 notifications.append(content)
             }
