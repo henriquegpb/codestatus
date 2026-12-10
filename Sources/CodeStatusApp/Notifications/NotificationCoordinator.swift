@@ -128,7 +128,7 @@ public final class NotificationCoordinator {
         _ transition: Transition, session: AgentSession,
         eligible: Bool = true, now: Date = Date()
     ) {
-        approvalDelay.handle(transition, eligible: eligible) { [weak self] in
+        approvalDelay.handle(transition, provider: session.provider, eligible: eligible) { [weak self] in
             let deliveryTime = transition.to == .waitingForApproval ? Date() : now
             if transition.to == .waitingForApproval {
                 guard deliveryTime.timeIntervalSince(transition.occurredAt)

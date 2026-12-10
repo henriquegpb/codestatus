@@ -287,7 +287,14 @@ private struct CodexReportingCallout: View {
             RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(.orange.opacity(0.12))
         }
-        .help(CodexHookInstaller.trustInstructions)
+        // Not the trust instructions: silence has more than one cause, and a
+        // session with no prompt yet is silent with every hook trusted.
+        .help(
+            "Codex reports only once a session does something, and only runs "
+                + "hooks you have trusted. If the session has had a prompt and is "
+                + "still silent, run /hooks in Codex and check that the CodeStatus "
+                + "entries are trusted."
+        )
         .accessibilityElement(children: .combine)
     }
 }
